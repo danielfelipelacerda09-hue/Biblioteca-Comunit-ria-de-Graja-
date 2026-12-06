@@ -1,0 +1,156 @@
+classDiagram
+direction TB
+
+class Material {
+  <<abstract>>
+  -int id
+  -String titulo
+  -String autor
+  -String assunto
+  -boolean disponivel
+  +prazoEmprestimoDias()* int
+  +calcularMulta(int diasAtraso)* double
+  +podeEmprestar() boolean
+  +podeReservar() boolean
+  +situacao() String
+}
+class Livro { -String isbn  -boolean raro  +prazoEmprestimoDias() int  +calcularMulta(int) double  +podeEmprestar() boolean  +podeReservar() boolean }
+class Revista { -int edicao  +prazoEmprestimoDias() int  +calcularMulta(int) double }
+class Jornal { -LocalDate dataEdicao  +prazoEmprestimoDias() int  +calcularMulta(int) double  +podeEmprestar() boolean  +podeReservar() boolean }
+class DVD { -int duracaoMin  +prazoEmprestimoDias() int  +calcularMulta(int) double }
+class Audiolivro { -String narrador  +prazoEmprestimoDias() int  +calcularMulta(int) double }
+
+class Leitor {
+  <<abstract>>
+  -int id
+  -String nome
+  -String documento
+  -String email
+  +limiteEmprestimos()* int
+}
+class Estudante { +limiteEmprestimos() int }
+class Professor { +limiteEmprestimos() int }
+class PublicoGeral { +limiteEmprestimos() int }
+
+class Emprestimo {
+  -int id
+  -LocalDate dataRetirada
+  -LocalDate dataPrevista
+  -LocalDate dataDevolucao
+  +estaAberto() boolean
+  +estaAtrasado() boolean
+  +diasAtraso() int
+  +registrarDevolucao(LocalDate) Multa
+}
+class Multa {
+  -int id
+  -double valor
+  -boolean paga
+  +quitar() void
+}
+class Reserva {
+  -int id
+  -LocalDate dataReserva
+  -boolean avisada
+  +marcarComoAvisada() void
+}
+class Biblioteca {
+  +cadastrarMaterial(Material) void
+  +alterarMaterial(int, String, String, String) void
+  +removerMaterial(int) void
+  +cadastrarLeitor(Leitor) void
+  +emprestar(Material, Leitor, LocalDate) Emprestimo
+  +devolver(Material, LocalDate) Multa
+  +reservar(Material, Leitor) Reserva
+  +quitarMultas(Leitor) double
+  +pesquisar(String termo) List~Material~
+  +emprestimosAbertos() List~Emprestimo~
+  +emprestimosAtrasados() List~Emprestimo~
+  +historico() List~Emprestimo~
+  +relatorioMultasPendentes() Map
+}
+
+class Reservavel {
+  <<interface>>
+  +podeReservar() boolean
+}
+class Persistivel~T~ {
+  <<interface>>
+  +salvar(T) void
+  +buscarTodos() List~T~
+  +remover(int id) void
+}
+class Atualizavel {
+  <<interface>>
+  +atualizar() void
+}
+class Conexao { +abrir() Connection }
+class MaterialDAO
+class LeitorDAO
+class EmprestimoDAO
+class ReservaDAO
+
+class BibliotecaException { <<abstract>> }
+class MaterialIndisponivelException
+class ConsultaLocalException
+class LimiteEmprestimosException
+class LeitorComMultaException
+class DadosInvalidosException
+class PersistenciaException
+
+class TelaPrincipal
+class TelaCadastro
+class TelaEmprestimo
+class TelaConsulta
+class TelaRelatorios
+
+Material <|-- Livro
+Material <|-- Revista
+Material <|-- Jornal
+Material <|-- DVD
+Material <|-- Audiolivro
+Leitor <|-- Estudante
+Leitor <|-- Professor
+Leitor <|-- PublicoGeral
+Material ..|> Reservavel
+
+Emprestimo "*" --> "1" Material
+Emprestimo "*" --> "1" Leitor
+Emprestimo "1" --> "0..1" Multa
+Reserva "*" --> "1" Material
+Reserva "*" --> "1" Leitor
+Biblioteca "1" o-- "*" Material
+Biblioteca "1" o-- "*" Leitor
+Biblioteca "1" o-- "*" Emprestimo
+Biblioteca "1" o-- "*" Reserva
+
+MaterialDAO ..|> Persistivel
+LeitorDAO ..|> Persistivel
+EmprestimoDAO ..|> Persistivel
+ReservaDAO ..|> Persistivel
+Biblioteca ..> Persistivel
+MaterialDAO ..> Conexao
+LeitorDAO ..> Conexao
+EmprestimoDAO ..> Conexao
+ReservaDAO ..> Conexao
+
+BibliotecaException <|-- MaterialIndisponivelException
+BibliotecaException <|-- ConsultaLocalException
+BibliotecaException <|-- LimiteEmprestimosException
+BibliotecaException <|-- LeitorComMultaException
+BibliotecaException <|-- DadosInvalidosException
+BibliotecaException <|-- PersistenciaException
+Biblioteca ..> BibliotecaException
+
+TelaCadastro ..|> Atualizavel
+TelaEmprestimo ..|> Atualizavel
+TelaConsulta ..|> Atualizavel
+TelaRelatorios ..|> Atualizavel
+TelaPrincipal --> TelaCadastro
+TelaPrincipal --> TelaEmprestimo
+TelaPrincipal --> TelaConsulta
+TelaPrincipal --> TelaRelatorios
+TelaCadastro ..> Biblioteca
+TelaEmprestimo ..> Biblioteca
+TelaConsulta ..> Biblioteca
+TelaRelatorios ..> Biblioteca

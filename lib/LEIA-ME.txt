@@ -1,0 +1,11 @@
+COLOQUE AQUI O DRIVER DO SQLITE (arquivo .jar)
+
+Opção 1: use o mesmo .jar da Aula 14 (agenda de contatos), se você já tem.
+Opção 2: baixe o sqlite-jdbc 3.41.2.2 (funciona sozinho, sem outras dependências):
+  https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.41.2.2/sqlite-jdbc-3.41.2.2.jar
+
+O arquivo deve ficar nesta pasta, por exemplo:
+  lib/sqlite-jdbc-3.41.2.2.jar
+
+No VS Code (Extension Pack for Java), a pasta lib é reconhecida automaticamente
+(aparece em "Referenced Libraries").

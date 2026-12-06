@@ -1,0 +1,17 @@
+# Compilados
+bin/
+out/
+*.class
+
+# IDEs
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+
+# Banco de dados local
+*.db
+
+# Arquivos temporários do script
+fontes.txt
