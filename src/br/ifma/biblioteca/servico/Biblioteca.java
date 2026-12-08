@@ -1,3 +1,4 @@
+
 package br.ifma.biblioteca.servico;
 
 import java.time.LocalDate;
@@ -25,11 +26,6 @@ import br.ifma.biblioteca.modelo.Material;
 import br.ifma.biblioteca.modelo.Multa;
 import br.ifma.biblioteca.modelo.Reserva;
 
-/**
- * Concentra todas as regras do dia a dia da biblioteca. Mantém o acervo, os
- * leitores, os empréstimos e as reservas em memória e grava cada mudança
- * através dos DAOs (interface Persistivel).
- */
 public class Biblioteca {
 
     private final Persistivel<Material> materialDAO;
@@ -44,142 +40,473 @@ public class Biblioteca {
 
     private Reserva ultimaReservaAvisada;
 
-    /** Carrega tudo do disco (a ordem importa: materiais e leitores primeiro). */
     public Biblioteca(Persistivel<Material> materialDAO, Persistivel<Leitor> leitorDAO,
                       Persistivel<Emprestimo> emprestimoDAO, Persistivel<Reserva> reservaDAO)
             throws PersistenciaException {
-        // TODO: guardar os DAOs e carregar tudo com buscarTodos (materiais e leitores ANTES de empréstimos e reservas)
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.Biblioteca");
+
+        this.materialDAO = materialDAO;
+        this.leitorDAO = leitorDAO;
+        this.emprestimoDAO = emprestimoDAO;
+        this.reservaDAO = reservaDAO;
+
+        this.materiais = new ArrayList<>(materialDAO.buscarTodos());
+        this.leitores = new ArrayList<>(leitorDAO.buscarTodos());
+        this.emprestimos = new ArrayList<>(emprestimoDAO.buscarTodos());
+        this.reservas = new ArrayList<>(reservaDAO.buscarTodos());
     }
 
-    /** Biblioteca ligada ao banco SQLite (biblioteca.db). */
     public static Biblioteca comSQLite() throws PersistenciaException {
-        // TODO: criar MaterialDAO e LeitorDAO e passá-los aos DAOs de empréstimo e reserva
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.comSQLite");
+
+        MaterialDAO materialDAO = new MaterialDAO();
+        LeitorDAO leitorDAO = new LeitorDAO();
+
+        EmprestimoDAO emprestimoDAO =
+                new EmprestimoDAO(materialDAO, leitorDAO);
+
+        ReservaDAO reservaDAO =
+                new ReservaDAO(materialDAO, leitorDAO);
+
+        return new Biblioteca(
+                materialDAO,
+                leitorDAO,
+                emprestimoDAO,
+                reservaDAO
+        );
     }
 
-    // ------------------------------------------------------------ acervo
+    // ACERVO
 
     public void cadastrarMaterial(Material material) throws BibliotecaException {
-        // TODO: validar, salvar pelo DAO e adicionar na lista
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.cadastrarMaterial");
+
+        if (material == null) {
+            throw new DadosInvalidosException("Informe um material para cadastrar.");
+        }
+
+        materialDAO.salvar(material);
+        materiais.add(material);
     }
 
     public void alterarMaterial(int id, String titulo, String autor, String assunto)
             throws BibliotecaException {
-        // TODO: buscar o material, aplicar setTitulo/setAutor/setAssunto e salvar
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.alterarMaterial");
+
+        Material material = buscarMaterial(id);
+
+        material.setTitulo(titulo);
+        material.setAutor(autor);
+        material.setAssunto(assunto);
+
+        materialDAO.salvar(material);
     }
 
     public void removerMaterial(int id) throws BibliotecaException {
-        // TODO: recusar se estiver emprestado ou tiver histórico; apagar reservas; remover pelo DAO e da lista
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.removerMaterial");
+
+        Material material = buscarMaterial(id);
+
+        for (Emprestimo e : emprestimos) {
+            if (e.getMaterial().getId() == id) {
+                throw new MaterialIndisponivelException(
+                        "Não é possível remover um material que possui histórico de empréstimos."
+                );
+            }
+        }
+
+        List<Reserva> reservasDoMaterial = filaDe(material);
+
+        for (Reserva reserva : reservasDoMaterial) {
+            reservaDAO.remover(reserva.getId());
+            reservas.remove(reserva);
+        }
+
+        materialDAO.remover(id);
+        materiais.remove(material);
     }
 
     public Material buscarMaterial(int id) throws DadosInvalidosException {
-        // TODO: procurar pelo id; se não existir, DadosInvalidosException
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.buscarMaterial");
+
+        for (Material material : materiais) {
+            if (material.getId() == id) {
+                return material;
+            }
+        }
+
+        throw new DadosInvalidosException(
+                "Material não encontrado: código " + id + "."
+        );
     }
 
-    /** Pesquisa por título, autor ou assunto (sem diferenciar maiúsculas). */
     public List<Material> pesquisar(String termo) throws DadosInvalidosException {
-        // TODO: termo vazio -> DadosInvalidosException; procurar em título, autor e assunto (sem diferenciar maiúsculas)
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.pesquisar");
+
+        if (termo == null || termo.trim().isEmpty()) {
+            throw new DadosInvalidosException("Informe um termo para pesquisar.");
+        }
+
+        String busca = termo.trim().toLowerCase();
+        List<Material> encontrados = new ArrayList<>();
+
+        for (Material material : materiais) {
+
+            boolean encontrou =
+                    material.getTitulo().toLowerCase().contains(busca)
+                    || material.getAutor().toLowerCase().contains(busca)
+                    || material.getAssunto().toLowerCase().contains(busca);
+
+            if (encontrou) {
+                encontrados.add(material);
+            }
+        }
+
+        return encontrados;
     }
 
-    // ----------------------------------------------------------- leitores
+    // LEITORES
 
     public void cadastrarLeitor(Leitor leitor) throws BibliotecaException {
-        // TODO: validar, salvar pelo DAO e adicionar na lista
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.cadastrarLeitor");
+
+        if (leitor == null) {
+            throw new DadosInvalidosException("Informe um leitor para cadastrar.");
+        }
+
+        leitorDAO.salvar(leitor);
+        leitores.add(leitor);
     }
 
     public Leitor buscarLeitor(int id) throws DadosInvalidosException {
-        // TODO: procurar pelo id; se não existir, DadosInvalidosException
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.buscarLeitor");
+
+        for (Leitor leitor : leitores) {
+            if (leitor.getId() == id) {
+                return leitor;
+            }
+        }
+
+        throw new DadosInvalidosException(
+                "Leitor não encontrado: código " + id + "."
+        );
     }
 
-    // ------------------------------------------------- empréstimo/devolução
+    // EMPRÉSTIMOS E DEVOLUÇÕES
 
     public Emprestimo emprestar(Material material, Leitor leitor, LocalDate retirada)
             throws BibliotecaException {
-        // TODO: checar nesta ordem: consulta local, já emprestado, multa pendente, limite do leitor, fila de reservas; depois criar Emprestimo, salvar e marcar o material indisponível
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.emprestar");
+
+        if (material == null || leitor == null) {
+            throw new DadosInvalidosException("Informe o material e o leitor.");
+        }
+
+        if (!material.podeEmprestar()) {
+            throw new ConsultaLocalException(
+                    "Este material só pode ser consultado no local."
+            );
+        }
+
+        if (!material.isDisponivel() || emprestimoAbertoDe(material) != null) {
+            throw new MaterialIndisponivelException(
+                    "Este material já está emprestado."
+            );
+        }
+
+        if (multaPendente(leitor) > 0) {
+            throw new LeitorComMultaException(
+                    "O leitor possui multas pendentes."
+            );
+        }
+
+        if (emprestimosAbertosDe(leitor).size() >= leitor.limiteEmprestimos()) {
+            throw new LimiteEmprestimosException(
+                    "O leitor atingiu o limite de empréstimos."
+            );
+        }
+
+        List<Reserva> fila = filaDe(material);
+
+        if (!fila.isEmpty()
+                && fila.get(0).getLeitor().getId() != leitor.getId()) {
+
+            throw new MaterialIndisponivelException(
+                    "Este material está reservado para "
+                    + fila.get(0).getLeitor().getNome() + "."
+            );
+        }
+
+        Emprestimo emprestimo =
+                new Emprestimo(0, material, leitor, retirada);
+
+        emprestimoDAO.salvar(emprestimo);
+        emprestimos.add(emprestimo);
+
+        material.setDisponivel(false);
+        materialDAO.salvar(material);
+
+        if (!fila.isEmpty()) {
+            Reserva reservaAtendida = fila.get(0);
+
+            reservaDAO.remover(reservaAtendida.getId());
+            reservas.remove(reservaAtendida);
+        }
+
+        return emprestimo;
     }
 
-    /**
-     * Registra a devolução. Retorna a multa gerada (ou null se não houve atraso).
-     * Se havia reserva, a primeira da fila fica marcada como avisada e pode
-     * ser consultada em {@link #getUltimaReservaAvisada()}.
-     */
-    public Multa devolver(Material material, LocalDate dataDevolucao) throws BibliotecaException {
-        // TODO: achar o empréstimo aberto (senão MaterialIndisponivelException), registrarDevolucao, liberar o material e avisar o primeiro da fila de reservas
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.devolver");
+    public Multa devolver(Material material, LocalDate dataDevolucao)
+            throws BibliotecaException {
+
+        if (material == null) {
+            throw new DadosInvalidosException(
+                    "Informe o material a ser devolvido."
+            );
+        }
+
+        Emprestimo emprestimo = emprestimoAbertoDe(material);
+
+        if (emprestimo == null) {
+            throw new MaterialIndisponivelException(
+                    "Não existe empréstimo aberto para este material."
+            );
+        }
+
+        Multa multa = emprestimo.registrarDevolucao(dataDevolucao);
+
+        emprestimoDAO.salvar(emprestimo);
+
+        material.setDisponivel(true);
+        materialDAO.salvar(material);
+
+        ultimaReservaAvisada = null;
+
+        for (Reserva reserva : filaDe(material)) {
+
+            if (!reserva.isAvisada()) {
+
+                reserva.marcarComoAvisada();
+                reservaDAO.salvar(reserva);
+
+                ultimaReservaAvisada = reserva;
+                break;
+            }
+        }
+
+        return multa;
     }
 
-    // ------------------------------------------------------------ reservas
+    // RESERVAS
 
-    public Reserva reservar(Material material, Leitor leitor) throws BibliotecaException {
-        // TODO: material precisa ser reservável e estar emprestado; leitor não pode estar repetido na fila
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.reservar");
+    public Reserva reservar(Material material, Leitor leitor)
+            throws BibliotecaException {
+
+        if (material == null || leitor == null) {
+            throw new DadosInvalidosException(
+                    "Informe o material e o leitor para reservar."
+            );
+        }
+
+        if (!material.podeReservar()) {
+            throw new DadosInvalidosException(
+                    "Este material não pode ser reservado."
+            );
+        }
+
+        if (emprestimoAbertoDe(material) == null) {
+            throw new MaterialIndisponivelException(
+                    "Só é possível reservar um material emprestado."
+            );
+        }
+
+        for (Reserva reserva : filaDe(material)) {
+
+            if (reserva.getLeitor().getId() == leitor.getId()) {
+                throw new DadosInvalidosException(
+                        "Este leitor já está na fila de reservas."
+                );
+            }
+        }
+
+        Reserva reserva = new Reserva(
+                0, material, leitor, LocalDate.now()
+        );
+
+        reservaDAO.salvar(reserva);
+        reservas.add(reserva);
+
+        return reserva;
     }
 
-    /** Fila de reservas do material, na ordem em que foram feitas. */
     public List<Reserva> filaDe(Material material) {
-        // TODO: reservas do material, na ordem em que foram feitas
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.filaDe");
+
+        List<Reserva> fila = new ArrayList<>();
+
+        if (material == null) {
+            return fila;
+        }
+
+        for (Reserva reserva : reservas) {
+
+            if (reserva.getMaterial().getId() == material.getId()) {
+                fila.add(reserva);
+            }
+        }
+
+        return fila;
     }
 
     public Reserva getUltimaReservaAvisada() {
         return ultimaReservaAvisada;
     }
 
-    // -------------------------------------------------------------- multas
+    // MULTAS
 
     public double multaPendente(Leitor leitor) {
-        // TODO: somar as multas não pagas do leitor
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.multaPendente");
+
+        if (leitor == null) {
+            return 0.0;
+        }
+
+        double total = 0.0;
+
+        for (Emprestimo emprestimo : emprestimos) {
+
+            Multa multa = emprestimo.getMulta();
+
+            if (emprestimo.getLeitor().getId() == leitor.getId()
+                    && multa != null && !multa.isPaga()) {
+
+                total += multa.getValor();
+            }
+        }
+
+        return total;
     }
 
-    /** Quita todas as multas pendentes do leitor e retorna o total quitado. */
     public double quitarMultas(Leitor leitor) throws BibliotecaException {
-        // TODO: quitar todas as multas pendentes do leitor, salvar e devolver o total (se não houver, DadosInvalidosException)
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.quitarMultas");
+
+        if (leitor == null) {
+            throw new DadosInvalidosException(
+                    "Informe o leitor para quitar as multas."
+            );
+        }
+
+        double total = 0.0;
+
+        for (Emprestimo emprestimo : emprestimos) {
+
+            Multa multa = emprestimo.getMulta();
+
+            if (emprestimo.getLeitor().getId() == leitor.getId()
+                    && multa != null && !multa.isPaga()) {
+
+                total += multa.getValor();
+
+                multa.quitar();
+                emprestimoDAO.salvar(emprestimo);
+            }
+        }
+
+        if (total == 0.0) {
+            throw new DadosInvalidosException(
+                    "Este leitor não possui multas pendentes."
+            );
+        }
+
+        return total;
     }
 
-    /** Multas pendentes somadas por leitor. */
     public Map<Leitor, Double> relatorioMultasPendentes() {
-        // TODO: Map leitor -> total de multas pendentes (LinkedHashMap)
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.relatorioMultasPendentes");
+
+        Map<Leitor, Double> relatorio = new LinkedHashMap<>();
+
+        for (Leitor leitor : leitores) {
+
+            double total = multaPendente(leitor);
+
+            if (total > 0) {
+                relatorio.put(leitor, total);
+            }
+        }
+
+        return relatorio;
     }
 
-    // ------------------------------------------------------------ consultas
+    // CONSULTAS
 
     public List<Emprestimo> emprestimosAbertos() {
-        // TODO: empréstimos sem data de devolução
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.emprestimosAbertos");
+
+        List<Emprestimo> abertos = new ArrayList<>();
+
+        for (Emprestimo emprestimo : emprestimos) {
+
+            if (emprestimo.estaAberto()) {
+                abertos.add(emprestimo);
+            }
+        }
+
+        return abertos;
     }
 
     public List<Emprestimo> emprestimosAtrasados() {
-        // TODO: empréstimos abertos com atraso
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.emprestimosAtrasados");
+
+        List<Emprestimo> atrasados = new ArrayList<>();
+
+        for (Emprestimo emprestimo : emprestimos) {
+
+            if (emprestimo.estaAberto() && emprestimo.estaAtrasado()) {
+                atrasados.add(emprestimo);
+            }
+        }
+
+        return atrasados;
     }
 
-    /** Histórico: empréstimos já encerrados. */
     public List<Emprestimo> historico() {
-        // TODO: empréstimos já encerrados
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.historico");
+
+        List<Emprestimo> encerrados = new ArrayList<>();
+
+        for (Emprestimo emprestimo : emprestimos) {
+
+            if (!emprestimo.estaAberto()) {
+                encerrados.add(emprestimo);
+            }
+        }
+
+        return encerrados;
     }
 
     public List<Emprestimo> emprestimosAbertosDe(Leitor leitor) {
-        // TODO: empréstimos abertos do leitor
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.emprestimosAbertosDe");
+
+        List<Emprestimo> abertos = new ArrayList<>();
+
+        if (leitor == null) {
+            return abertos;
+        }
+
+        for (Emprestimo emprestimo : emprestimos) {
+
+            if (emprestimo.estaAberto()
+                    && emprestimo.getLeitor().getId() == leitor.getId()) {
+
+                abertos.add(emprestimo);
+            }
+        }
+
+        return abertos;
     }
 
     private Emprestimo emprestimoAbertoDe(Material material) {
-        // TODO: empréstimo aberto deste material (ou null)
-        throw new UnsupportedOperationException("TODO: implementar Biblioteca.emprestimoAbertoDe");
+
+        if (material == null) {
+            return null;
+        }
+
+        for (Emprestimo emprestimo : emprestimos) {
+
+            if (emprestimo.estaAberto()
+                    && emprestimo.getMaterial().getId() == material.getId()) {
+
+                return emprestimo;
+            }
+        }
+
+        return null;
     }
+
+    // GETTERS
 
     public List<Material> getMateriais() {
         return Collections.unmodifiableList(materiais);
