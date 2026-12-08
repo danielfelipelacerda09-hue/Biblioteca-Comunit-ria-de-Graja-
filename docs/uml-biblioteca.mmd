@@ -1,5 +1,66 @@
+%% UML ENXUTO gerado do código-fonte (sem getters/setters, construtores, métodos privados, constantes, helpers e dependências).
+%% Cole em https://mermaid.live
 classDiagram
 direction TB
+
+%% ===== pacote modelo =====
+class Audiolivro {
+  -String narrador
+  +prazoEmprestimoDias() int
+  +calcularMulta(int diasAtraso) double
+}
+
+class DVD {
+  -int duracaoMin
+  +prazoEmprestimoDias() int
+  +calcularMulta(int diasAtraso) double
+}
+
+class Emprestimo {
+  -int id
+  -Material material
+  -Leitor leitor
+  -LocalDate dataRetirada
+  -LocalDate dataPrevista
+  -LocalDate dataDevolucao
+  -Multa multa
+  +estaAberto() boolean
+  +estaAtrasado() boolean
+  +diasAtraso() int
+  +registrarDevolucao(LocalDate dataDevolucao) Multa
+  +restaurarDevolucao(LocalDate dataDevolucao, Multa multa) void
+}
+
+class Estudante {
+  +limiteEmprestimos() int
+}
+
+class Jornal {
+  -LocalDate dataEdicao
+  +prazoEmprestimoDias() int
+  +calcularMulta(int diasAtraso) double
+  +podeEmprestar() boolean
+  +podeReservar() boolean
+}
+
+class Leitor {
+  <<abstract>>
+  -int id
+  -String nome
+  -String documento
+  -String email
+  +limiteEmprestimos()* int
+  +toString() String
+}
+
+class Livro {
+  -String isbn
+  -boolean raro
+  +prazoEmprestimoDias() int
+  +calcularMulta(int diasAtraso) double
+  +podeEmprestar() boolean
+  +podeReservar() boolean
+}
 
 class Material {
   <<abstract>>
@@ -13,144 +74,204 @@ class Material {
   +podeEmprestar() boolean
   +podeReservar() boolean
   +situacao() String
+  +toString() String
 }
-class Livro { -String isbn  -boolean raro  +prazoEmprestimoDias() int  +calcularMulta(int) double  +podeEmprestar() boolean  +podeReservar() boolean }
-class Revista { -int edicao  +prazoEmprestimoDias() int  +calcularMulta(int) double }
-class Jornal { -LocalDate dataEdicao  +prazoEmprestimoDias() int  +calcularMulta(int) double  +podeEmprestar() boolean  +podeReservar() boolean }
-class DVD { -int duracaoMin  +prazoEmprestimoDias() int  +calcularMulta(int) double }
-class Audiolivro { -String narrador  +prazoEmprestimoDias() int  +calcularMulta(int) double }
 
-class Leitor {
-  <<abstract>>
-  -int id
-  -String nome
-  -String documento
-  -String email
-  +limiteEmprestimos()* int
-}
-class Estudante { +limiteEmprestimos() int }
-class Professor { +limiteEmprestimos() int }
-class PublicoGeral { +limiteEmprestimos() int }
-
-class Emprestimo {
-  -int id
-  -LocalDate dataRetirada
-  -LocalDate dataPrevista
-  -LocalDate dataDevolucao
-  +estaAberto() boolean
-  +estaAtrasado() boolean
-  +diasAtraso() int
-  +registrarDevolucao(LocalDate) Multa
-}
 class Multa {
   -int id
   -double valor
   -boolean paga
   +quitar() void
+  +toString() String
 }
+
+class Professor {
+  +limiteEmprestimos() int
+}
+
+class PublicoGeral {
+  +limiteEmprestimos() int
+}
+
 class Reserva {
   -int id
+  -Material material
+  -Leitor leitor
   -LocalDate dataReserva
   -boolean avisada
   +marcarComoAvisada() void
 }
-class Biblioteca {
-  +cadastrarMaterial(Material) void
-  +alterarMaterial(int, String, String, String) void
-  +removerMaterial(int) void
-  +cadastrarLeitor(Leitor) void
-  +emprestar(Material, Leitor, LocalDate) Emprestimo
-  +devolver(Material, LocalDate) Multa
-  +reservar(Material, Leitor) Reserva
-  +quitarMultas(Leitor) double
-  +pesquisar(String termo) List~Material~
-  +emprestimosAbertos() List~Emprestimo~
-  +emprestimosAtrasados() List~Emprestimo~
-  +historico() List~Emprestimo~
-  +relatorioMultasPendentes() Map
-}
 
 class Reservavel {
   <<interface>>
-  +podeReservar() boolean
+  +podeReservar()* boolean
 }
-class Persistivel~T~ {
-  <<interface>>
-  +salvar(T) void
-  +buscarTodos() List~T~
+
+class Revista {
+  -int edicao
+  +prazoEmprestimoDias() int
+  +calcularMulta(int diasAtraso) double
+}
+
+%% ===== pacote excecoes =====
+class BibliotecaException {
+  <<abstract>>
+}
+
+class ConsultaLocalException {
+}
+
+class DadosInvalidosException {
+}
+
+class LeitorComMultaException {
+}
+
+class LimiteEmprestimosException {
+}
+
+class MaterialIndisponivelException {
+}
+
+class PersistenciaException {
+}
+
+%% ===== pacote dao =====
+class EmprestimoDAO {
+  -MaterialDAO materialDAO
+  -LeitorDAO leitorDAO
+  +salvar(Emprestimo e) void
+  +buscarTodos() List~Emprestimo~
   +remover(int id) void
 }
+
+class LeitorDAO {
+  -Map~Integer, Leitor~ cache
+  +salvar(Leitor l) void
+  +buscarTodos() List~Leitor~
+  ~buscarPorId(int id) Leitor
+  +remover(int id) void
+}
+
+class MaterialDAO {
+  -Map~Integer, Material~ cache
+  +salvar(Material m) void
+  +buscarTodos() List~Material~
+  ~buscarPorId(int id) Material
+  +remover(int id) void
+}
+
+class Persistivel~T~ {
+  <<interface>>
+  +salvar(T objeto)* void
+  +buscarTodos()* List~T~
+  +remover(int id)* void
+}
+
+class ReservaDAO {
+  -MaterialDAO materialDAO
+  -LeitorDAO leitorDAO
+  +salvar(Reserva r) void
+  +buscarTodos() List~Reserva~
+  +remover(int id) void
+}
+
+%% ===== pacote servico =====
+class Biblioteca {
+  -Persistivel~Material~ materialDAO
+  -Persistivel~Leitor~ leitorDAO
+  -Persistivel~Emprestimo~ emprestimoDAO
+  -Persistivel~Reserva~ reservaDAO
+  -List~Material~ materiais
+  -List~Leitor~ leitores
+  -List~Emprestimo~ emprestimos
+  -List~Reserva~ reservas
+  -Reserva ultimaReservaAvisada
+  +comSQLite()$ Biblioteca
+  +cadastrarMaterial(Material material) void
+  +alterarMaterial(int id, String titulo, String autor, String assunto) void
+  +removerMaterial(int id) void
+  +buscarMaterial(int id) Material
+  +pesquisar(String termo) List~Material~
+  +cadastrarLeitor(Leitor leitor) void
+  +buscarLeitor(int id) Leitor
+  +emprestar(Material material, Leitor leitor, LocalDate retirada) Emprestimo
+  +devolver(Material material, LocalDate dataDevolucao) Multa
+  +reservar(Material material, Leitor leitor) Reserva
+  +filaDe(Material material) List~Reserva~
+  +multaPendente(Leitor leitor) double
+  +quitarMultas(Leitor leitor) double
+  +relatorioMultasPendentes() Map~Leitor, Double~
+  +emprestimosAbertos() List~Emprestimo~
+  +emprestimosAtrasados() List~Emprestimo~
+  +historico() List~Emprestimo~
+  +emprestimosAbertosDe(Leitor leitor) List~Emprestimo~
+}
+
+%% ===== pacote gui =====
 class Atualizavel {
   <<interface>>
-  +atualizar() void
 }
-class Conexao { +abrir() Connection }
-class MaterialDAO
-class LeitorDAO
-class EmprestimoDAO
-class ReservaDAO
 
-class BibliotecaException { <<abstract>> }
-class MaterialIndisponivelException
-class ConsultaLocalException
-class LimiteEmprestimosException
-class LeitorComMultaException
-class DadosInvalidosException
-class PersistenciaException
+class TelaCadastro {
+}
 
-class TelaPrincipal
-class TelaCadastro
-class TelaEmprestimo
-class TelaConsulta
-class TelaRelatorios
+class TelaConsulta {
+}
 
-Material <|-- Livro
-Material <|-- Revista
-Material <|-- Jornal
-Material <|-- DVD
-Material <|-- Audiolivro
+class TelaEmprestimo {
+}
+
+class TelaPrincipal {
+}
+
+class TelaRelatorios {
+}
+
+%% ===== herança =====
+BibliotecaException <|-- ConsultaLocalException
+BibliotecaException <|-- DadosInvalidosException
+BibliotecaException <|-- LeitorComMultaException
+BibliotecaException <|-- LimiteEmprestimosException
+BibliotecaException <|-- MaterialIndisponivelException
+BibliotecaException <|-- PersistenciaException
 Leitor <|-- Estudante
 Leitor <|-- Professor
 Leitor <|-- PublicoGeral
-Material ..|> Reservavel
-
-Emprestimo "*" --> "1" Material
-Emprestimo "*" --> "1" Leitor
-Emprestimo "1" --> "0..1" Multa
-Reserva "*" --> "1" Material
-Reserva "*" --> "1" Leitor
-Biblioteca "1" o-- "*" Material
-Biblioteca "1" o-- "*" Leitor
-Biblioteca "1" o-- "*" Emprestimo
-Biblioteca "1" o-- "*" Reserva
-
-MaterialDAO ..|> Persistivel
-LeitorDAO ..|> Persistivel
+Material <|-- Audiolivro
+Material <|-- DVD
+Material <|-- Jornal
+Material <|-- Livro
+Material <|-- Revista
+%% ===== realização de interfaces =====
 EmprestimoDAO ..|> Persistivel
+LeitorDAO ..|> Persistivel
+Material ..|> Reservavel
+MaterialDAO ..|> Persistivel
 ReservaDAO ..|> Persistivel
-Biblioteca ..> Persistivel
-MaterialDAO ..> Conexao
-LeitorDAO ..> Conexao
-EmprestimoDAO ..> Conexao
-ReservaDAO ..> Conexao
-
-BibliotecaException <|-- MaterialIndisponivelException
-BibliotecaException <|-- ConsultaLocalException
-BibliotecaException <|-- LimiteEmprestimosException
-BibliotecaException <|-- LeitorComMultaException
-BibliotecaException <|-- DadosInvalidosException
-BibliotecaException <|-- PersistenciaException
-Biblioteca ..> BibliotecaException
-
 TelaCadastro ..|> Atualizavel
-TelaEmprestimo ..|> Atualizavel
 TelaConsulta ..|> Atualizavel
+TelaEmprestimo ..|> Atualizavel
 TelaRelatorios ..|> Atualizavel
-TelaPrincipal --> TelaCadastro
-TelaPrincipal --> TelaEmprestimo
-TelaPrincipal --> TelaConsulta
-TelaPrincipal --> TelaRelatorios
-TelaCadastro ..> Biblioteca
-TelaEmprestimo ..> Biblioteca
-TelaConsulta ..> Biblioteca
-TelaRelatorios ..> Biblioteca
+%% ===== associações (campos) =====
+Biblioteca "1" o-- "*" Emprestimo
+Biblioteca "1" o-- "*" Leitor
+Biblioteca "1" o-- "*" Material
+Biblioteca "1" o-- "*" Reserva
+Biblioteca --> Persistivel
+Biblioteca --> Reserva
+Emprestimo "*" --> "1" Leitor
+Emprestimo "*" --> "1" Material
+Emprestimo "1" --> "0..1" Multa
+EmprestimoDAO --> LeitorDAO
+EmprestimoDAO --> MaterialDAO
+LeitorDAO --> "*" Leitor
+MaterialDAO --> "*" Material
+Reserva "*" --> "1" Leitor
+Reserva "*" --> "1" Material
+ReservaDAO --> LeitorDAO
+ReservaDAO --> MaterialDAO
+TelaCadastro --> Biblioteca
+TelaConsulta --> Biblioteca
+TelaEmprestimo --> Biblioteca
+TelaRelatorios --> Biblioteca
