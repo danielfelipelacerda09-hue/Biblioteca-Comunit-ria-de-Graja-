@@ -102,4 +102,3 @@ O diagrama de classes está em `docs/uml-biblioteca.mmd` (Mermaid).
 
 ![Tela principal](docs/print.png)
 
-_Coloque o print da tela em `docs/print.png`._
