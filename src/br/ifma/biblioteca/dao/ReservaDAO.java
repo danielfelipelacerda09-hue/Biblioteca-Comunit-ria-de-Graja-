@@ -22,25 +22,66 @@ public class ReservaDAO implements Persistivel<Reserva> {
     private final LeitorDAO leitorDAO;
 
     public ReservaDAO(MaterialDAO materialDAO, LeitorDAO leitorDAO) {
-        // TODO: guardar os campos específicos deste tipo e validar quando houver regra
-        throw new UnsupportedOperationException("TODO: implementar ReservaDAO.ReservaDAO");
+        this.materialDAO = materialDAO;
+        this.leitorDAO = leitorDAO;
     }
 
     @Override
     public void salvar(Reserva r) throws PersistenciaException {
-        // TODO: INSERT se id == 0 (depois setId com Conexao.ultimoId), senão UPDATE; usar PreparedStatement; SQLException -> PersistenciaException
-        throw new UnsupportedOperationException("TODO: implementar ReservaDAO.salvar");
+        boolean novo = r.getId() == 0;
+        String sql = novo
+                ? "INSERT INTO reserva (material_id,leitor_id,data_reserva,avisada) VALUES (?,?,?,?)"
+                : "UPDATE reserva SET material_id=?,leitor_id=?,data_reserva=?,avisada=? WHERE id=?";
+        try (Connection c = Conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, r.getMaterial().getId());
+            ps.setInt(2, r.getLeitor().getId());
+            ps.setString(3, r.getDataReserva().toString());
+            ps.setInt(4, r.isAvisada() ? 1 : 0);
+            if (!novo) {
+                ps.setInt(5, r.getId());
+            }
+            ps.executeUpdate();
+            if (novo) {
+                r.setId(Conexao.ultimoId(c));
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("Falha ao gravar a reserva no disco.", e);
+        }
     }
 
     @Override
     public List<Reserva> buscarTodos() throws PersistenciaException {
-        // TODO: SELECT * ORDER BY id e montar os objetos; SQLException -> PersistenciaException
-        throw new UnsupportedOperationException("TODO: implementar ReservaDAO.buscarTodos");
+        List<Reserva> lista = new ArrayList<>();
+        try (Connection c = Conexao.abrir();
+             Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery("SELECT * FROM reserva ORDER BY id")) {
+            while (rs.next()) {
+                Material material = materialDAO.buscarPorId(rs.getInt("material_id"));
+                Leitor leitor = leitorDAO.buscarPorId(rs.getInt("leitor_id"));
+                if (material == null || leitor == null) {
+                    continue; // reserva órfã: ignora
+                }
+                Reserva r = new Reserva(rs.getInt("id"), material, leitor,
+                        LocalDate.parse(rs.getString("data_reserva")));
+                if (rs.getInt("avisada") == 1) {
+                    r.marcarComoAvisada();
+                }
+                lista.add(r);
+            }
+        } catch (SQLException | DadosInvalidosException e) {
+            throw new PersistenciaException("Falha ao ler as reservas do disco.", e);
+        }
+        return lista;
     }
 
     @Override
     public void remover(int id) throws PersistenciaException {
-        // TODO: DELETE ... WHERE id = ?; SQLException -> PersistenciaException
-        throw new UnsupportedOperationException("TODO: implementar ReservaDAO.remover");
+        try (Connection c = Conexao.abrir();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM reserva WHERE id=?")) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new PersistenciaException("Falha ao remover a reserva do disco.", e);
+        }
     }
 }

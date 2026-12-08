@@ -24,29 +24,79 @@ public class LeitorDAO implements Persistivel<Leitor> {
 
     @Override
     public void salvar(Leitor l) throws PersistenciaException {
-        // TODO: INSERT se id == 0 (depois setId com Conexao.ultimoId), senão UPDATE; usar PreparedStatement; SQLException -> PersistenciaException
-        throw new UnsupportedOperationException("TODO: implementar LeitorDAO.salvar");
+        boolean novo = l.getId() == 0;
+        String sql = novo
+                ? "INSERT INTO leitor (tipo,nome,documento,email) VALUES (?,?,?,?)"
+                : "UPDATE leitor SET tipo=?,nome=?,documento=?,email=? WHERE id=?";
+        try (Connection c = Conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, l.getClass().getSimpleName());
+            ps.setString(2, l.getNome());
+            ps.setString(3, l.getDocumento());
+            ps.setString(4, l.getEmail());
+            if (!novo) {
+                ps.setInt(5, l.getId());
+            }
+            ps.executeUpdate();
+            if (novo) {
+                l.setId(Conexao.ultimoId(c));
+            }
+            cache.put(l.getId(), l);
+        } catch (SQLException e) {
+            throw new PersistenciaException("Falha ao gravar o leitor no disco.", e);
+        }
     }
 
     @Override
     public List<Leitor> buscarTodos() throws PersistenciaException {
-        // TODO: SELECT * ORDER BY id e montar os objetos; SQLException -> PersistenciaException
-        throw new UnsupportedOperationException("TODO: implementar LeitorDAO.buscarTodos");
+        List<Leitor> lista = new ArrayList<>();
+        try (Connection c = Conexao.abrir();
+             Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery("SELECT * FROM leitor ORDER BY id")) {
+            while (rs.next()) {
+                int id = rs.getInt("id");
+                Leitor l = cache.get(id);
+                if (l == null) {
+                    l = montar(rs);
+                    cache.put(id, l);
+                }
+                lista.add(l);
+            }
+        } catch (SQLException | DadosInvalidosException e) {
+            throw new PersistenciaException("Falha ao ler os leitores do disco.", e);
+        }
+        return lista;
     }
 
     Leitor buscarPorId(int id) throws PersistenciaException {
-        // TODO: devolver o objeto pelo id (use o cache do DAO)
-        throw new UnsupportedOperationException("TODO: implementar LeitorDAO.buscarPorId");
+        if (!cache.containsKey(id)) {
+            buscarTodos();
+        }
+        return cache.get(id);
     }
 
     @Override
     public void remover(int id) throws PersistenciaException {
-        // TODO: DELETE ... WHERE id = ?; SQLException -> PersistenciaException
-        throw new UnsupportedOperationException("TODO: implementar LeitorDAO.remover");
+        try (Connection c = Conexao.abrir();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM leitor WHERE id=?")) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+            cache.remove(id);
+        } catch (SQLException e) {
+            throw new PersistenciaException("Falha ao remover o leitor do disco.", e);
+        }
     }
 
     private Leitor montar(ResultSet rs) throws SQLException, DadosInvalidosException {
-        // TODO: criar o objeto certo conforme a coluna "tipo"
-        throw new UnsupportedOperationException("TODO: implementar LeitorDAO.montar");
+        int id = rs.getInt("id");
+        String tipo = rs.getString("tipo");
+        String nome = rs.getString("nome");
+        String doc = rs.getString("documento");
+        String email = rs.getString("email");
+        return switch (tipo) {
+            case "Estudante" -> new Estudante(id, nome, doc, email);
+            case "Professor" -> new Professor(id, nome, doc, email);
+            case "PublicoGeral" -> new PublicoGeral(id, nome, doc, email);
+            default -> throw new DadosInvalidosException("Tipo de leitor desconhecido: " + tipo);
+        };
     }
 }
