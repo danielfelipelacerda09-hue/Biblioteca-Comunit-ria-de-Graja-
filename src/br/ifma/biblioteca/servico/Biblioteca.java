@@ -204,11 +204,14 @@ public class Biblioteca {
             );
         }
 
-        if (multaPendente(leitor) > 0) {
+        double valorMulta = multaPendente(leitor);
+
+        if (valorMulta > 0) {
             throw new LeitorComMultaException(
-                    "O leitor possui multas pendentes."
-            );
-        }
+                leitor.getNome() + " tem multa pendente de R$ "
+                + String.format("%.2f", valorMulta) + "."
+    );
+}
 
         if (emprestimosAbertosDe(leitor).size() >= leitor.limiteEmprestimos()) {
             throw new LimiteEmprestimosException(
@@ -305,7 +308,7 @@ public class Biblioteca {
         }
 
         if (emprestimoAbertoDe(material) == null) {
-            throw new MaterialIndisponivelException(
+            throw new DadosInvalidosException(
                     "Só é possível reservar um material emprestado."
             );
         }
