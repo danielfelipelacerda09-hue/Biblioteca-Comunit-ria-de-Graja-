@@ -12,20 +12,20 @@ public class Revista extends Material {
     public Revista(int id, String titulo, String autor, String assunto, int edicao)
             throws DadosInvalidosException {
         super(id, titulo, autor, assunto);
-        // TODO: guardar os campos específicos deste tipo e validar quando houver regra
-        throw new UnsupportedOperationException("TODO: implementar Revista.Revista");
+        if (edicao < 0) {
+            throw new DadosInvalidosException("A edição da revista não pode ser negativa.");
+        }
+        this.edicao = edicao;
     }
 
     @Override
     public int prazoEmprestimoDias() {
-        // TODO: retornar o prazo de empréstimo em dias deste tipo (tabela de regras no README)
-        throw new UnsupportedOperationException("TODO: implementar Revista.prazoEmprestimoDias");
+        return PRAZO_DIAS;
     }
 
     @Override
     public double calcularMulta(int diasAtraso) {
-        // TODO: multa por dia deste tipo x dias de atraso (nunca negativa; ver tabela no README)
-        throw new UnsupportedOperationException("TODO: implementar Revista.calcularMulta");
+        return Math.max(0, diasAtraso) * MULTA_POR_DIA;
     }
 
     public int getEdicao() { return edicao; }

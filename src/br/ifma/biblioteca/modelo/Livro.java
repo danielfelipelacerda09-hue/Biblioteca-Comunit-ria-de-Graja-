@@ -13,33 +13,29 @@ public class Livro extends Material {
     public Livro(int id, String titulo, String autor, String assunto,
                  String isbn, boolean raro) throws DadosInvalidosException {
         super(id, titulo, autor, assunto);
-        // TODO: guardar os campos específicos deste tipo e validar quando houver regra
-        throw new UnsupportedOperationException("TODO: implementar Livro.Livro");
+        this.isbn = (isbn == null) ? "" : isbn.trim();
+        this.raro = raro;
     }
 
     @Override
     public int prazoEmprestimoDias() {
-        // TODO: retornar o prazo de empréstimo em dias deste tipo (tabela de regras no README)
-        throw new UnsupportedOperationException("TODO: implementar Livro.prazoEmprestimoDias");
+        return PRAZO_DIAS;
     }
 
     @Override
     public double calcularMulta(int diasAtraso) {
-        // TODO: multa por dia deste tipo x dias de atraso (nunca negativa; ver tabela no README)
-        throw new UnsupportedOperationException("TODO: implementar Livro.calcularMulta");
+        return Math.max(0, diasAtraso) * MULTA_POR_DIA;
     }
 
     /** Obras raras só podem ser consultadas no local. */
     @Override
     public boolean podeEmprestar() {
-        // TODO: definir se este material pode sair da biblioteca (obra rara e jornal: não)
-        throw new UnsupportedOperationException("TODO: implementar Livro.podeEmprestar");
+        return !raro;
     }
 
     @Override
     public boolean podeReservar() {
-        // TODO: definir se este material pode ser reservado
-        throw new UnsupportedOperationException("TODO: implementar Livro.podeReservar");
+        return !raro;
     }
 
     public String getIsbn() { return isbn; }
