@@ -7,19 +7,20 @@ public class Multa {
     private boolean paga;
 
     public Multa(int id, double valor) {
-        // TODO: guardar os campos (paga começa false)
-        throw new UnsupportedOperationException("TODO: implementar Multa.Multa");
+        this.id = id;
+        this.valor = valor;
+        this.paga = false;
     }
 
     /** Usado ao restaurar a multa gravada no banco. */
     public Multa(int id, double valor, boolean paga) {
-        // TODO: guardar os campos (paga começa false)
-        throw new UnsupportedOperationException("TODO: implementar Multa.Multa");
+        this.id = id;
+        this.valor = valor;
+        this.paga = paga;
     }
 
     public void quitar() {
-        // TODO: marcar a multa como paga
-        throw new UnsupportedOperationException("TODO: implementar Multa.quitar");
+        this.paga = true;
     }
 
     public int getId() { return id; }

@@ -14,13 +14,21 @@ public class Reserva {
 
     public Reserva(int id, Material material, Leitor leitor, LocalDate dataReserva)
             throws DadosInvalidosException {
-        // TODO: validar material/leitor e se material.podeReservar(); guardar campos (dataReserva = hoje se nula)
-        throw new UnsupportedOperationException("TODO: implementar Reserva.Reserva");
+        if (material == null || leitor == null) {
+            throw new DadosInvalidosException("Reserva precisa de material e leitor.");
+        }
+        if (!material.podeReservar()) {
+            throw new DadosInvalidosException("Este material não pode ser reservado.");
+        }
+        this.id = id;
+        this.material = material;
+        this.leitor = leitor;
+        this.dataReserva = (dataReserva == null) ? LocalDate.now() : dataReserva;
+        this.avisada = false;
     }
 
     public void marcarComoAvisada() {
-        // TODO: marcar avisada = true
-        throw new UnsupportedOperationException("TODO: implementar Reserva.marcarComoAvisada");
+        this.avisada = true;
     }
 
     public int getId() { return id; }

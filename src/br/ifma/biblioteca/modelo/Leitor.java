@@ -12,8 +12,19 @@ public abstract class Leitor {
 
     protected Leitor(int id, String nome, String documento, String email)
             throws DadosInvalidosException {
-        // TODO: validar nome e documento (não vazios) e e-mail (se informado, precisa conter @); guardar os campos
-        throw new UnsupportedOperationException("TODO: implementar Leitor.Leitor");
+        if (nome == null || nome.isBlank()) {
+            throw new DadosInvalidosException("O nome do leitor não pode ser vazio.");
+        }
+        if (documento == null || documento.isBlank()) {
+            throw new DadosInvalidosException("O documento do leitor não pode ser vazio.");
+        }
+        if (email != null && !email.isBlank() && !email.contains("@")) {
+            throw new DadosInvalidosException("O e-mail informado é inválido.");
+        }
+        this.id = id;
+        this.nome = nome.trim();
+        this.documento = documento.trim();
+        this.email = (email == null) ? "" : email.trim();
     }
 
     /** Quantidade máxima de materiais emprestados ao mesmo tempo. */

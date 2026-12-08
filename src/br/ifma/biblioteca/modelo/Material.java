@@ -17,8 +17,17 @@ public abstract class Material implements Reservavel {
 
     protected Material(int id, String titulo, String autor, String assunto)
             throws DadosInvalidosException {
-        // TODO: validar título e autor (não podem ser vazios -> DadosInvalidosException), guardar os campos e iniciar disponivel = true
-        throw new UnsupportedOperationException("TODO: implementar Material.Material");
+        if (titulo == null || titulo.isBlank()) {
+            throw new DadosInvalidosException("O título do material não pode ser vazio.");
+        }
+        if (autor == null || autor.isBlank()) {
+            throw new DadosInvalidosException("O autor do material não pode ser vazio.");
+        }
+        this.id = id;
+        this.titulo = titulo.trim();
+        this.autor = autor.trim();
+        this.assunto = (assunto == null) ? "" : assunto.trim();
+        this.disponivel = true;
     }
 
     /** Prazo de empréstimo, em dias, conforme o tipo do material. */
@@ -45,13 +54,17 @@ public abstract class Material implements Reservavel {
     public String getAssunto() { return assunto; }
 
     public void setTitulo(String titulo) throws DadosInvalidosException {
-        // TODO: validar (não vazio -> DadosInvalidosException) e guardar
-        throw new UnsupportedOperationException("TODO: implementar Material.setTitulo");
+        if (titulo == null || titulo.isBlank()) {
+            throw new DadosInvalidosException("O título do material não pode ser vazio.");
+        }
+        this.titulo = titulo.trim();
     }
 
     public void setAutor(String autor) throws DadosInvalidosException {
-        // TODO: validar (não vazio -> DadosInvalidosException) e guardar
-        throw new UnsupportedOperationException("TODO: implementar Material.setAutor");
+        if (autor == null || autor.isBlank()) {
+            throw new DadosInvalidosException("O autor do material não pode ser vazio.");
+        }
+        this.autor = autor.trim();
     }
 
     public void setAssunto(String assunto) {
@@ -60,8 +73,10 @@ public abstract class Material implements Reservavel {
 
     /** Texto de situação usado nas telas e pesquisas. */
     public String situacao() {
-        // TODO: retornar "Somente consulta local", "Disponível" ou "Emprestado"
-        throw new UnsupportedOperationException("TODO: implementar Material.situacao");
+        if (!podeEmprestar()) {
+            return "Somente consulta local";
+        }
+        return disponivel ? "Disponível" : "Emprestado";
     }
     public boolean isDisponivel() { return disponivel; }
     public void setDisponivel(boolean disponivel) { this.disponivel = disponivel; }
