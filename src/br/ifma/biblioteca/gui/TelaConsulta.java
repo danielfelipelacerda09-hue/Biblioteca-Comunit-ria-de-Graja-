@@ -30,23 +30,66 @@ public class TelaConsulta extends JPanel implements Atualizavel {
             "Material", "Leitor", "Retirada", "Prevista", "Devolução", "Dias de atraso", "Multa");
 
     public TelaConsulta(Biblioteca biblioteca) {
-        // TODO: montar a pesquisa de materiais e a lista de empréstimos (abertos, atrasados, histórico)
-        throw new UnsupportedOperationException("TODO: implementar TelaConsulta.TelaConsulta");
+        this.biblioteca = biblioteca;
+        setLayout(new java.awt.GridLayout(2, 1, 6, 6));
+        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        JButton btnPesquisar = new JButton("Pesquisar");
+        btnPesquisar.addActionListener(e -> pesquisar());
+        txtBusca.addActionListener(e -> pesquisar());
+        JPanel barra1 = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        barra1.add(new JLabel("Título, autor ou assunto:"));
+        barra1.add(txtBusca);
+        barra1.add(btnPesquisar);
+        JPanel p1 = new JPanel(new BorderLayout());
+        p1.setBorder(BorderFactory.createTitledBorder("Pesquisa no acervo"));
+        p1.add(barra1, BorderLayout.NORTH);
+        p1.add(new JScrollPane(tabMateriais), BorderLayout.CENTER);
+
+        JButton btnListar = new JButton("Listar");
+        btnListar.addActionListener(e -> listar());
+        JPanel barra2 = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        barra2.add(cmbLista);
+        barra2.add(btnListar);
+        JPanel p2 = new JPanel(new BorderLayout());
+        p2.setBorder(BorderFactory.createTitledBorder("Empréstimos"));
+        p2.add(barra2, BorderLayout.NORTH);
+        p2.add(new JScrollPane(tabEmprestimos), BorderLayout.CENTER);
+
+        add(p1);
+        add(p2);
+        listar();
     }
 
     private void pesquisar() {
-        // TODO: chamar o método de Biblioteca; capturar BibliotecaException e mostrar com Mensagens.erro(this, ex); em sucesso, Mensagens.info e atualizar()
-        throw new UnsupportedOperationException("TODO: implementar TelaConsulta.pesquisar");
+        try {
+            List<Material> achados = biblioteca.pesquisar(txtBusca.getText());
+            Tabelas.preencherMateriais(tabMateriais, achados, false);
+            if (achados.isEmpty()) {
+                Mensagens.info(this, "Nenhum material encontrado para \"" + txtBusca.getText().trim() + "\".");
+            }
+        } catch (DadosInvalidosException ex) {
+            Mensagens.erro(this, ex);
+        }
     }
 
     private void listar() {
-        // TODO: chamar o método de Biblioteca; capturar BibliotecaException e mostrar com Mensagens.erro(this, ex); em sucesso, Mensagens.info e atualizar()
-        throw new UnsupportedOperationException("TODO: implementar TelaConsulta.listar");
+        switch (cmbLista.getSelectedIndex()) {
+            case 0 -> Tabelas.preencherEmprestimos(tabEmprestimos, biblioteca.emprestimosAbertos());
+            case 1 -> Tabelas.preencherEmprestimos(tabEmprestimos, biblioteca.emprestimosAtrasados());
+            default -> Tabelas.preencherEmprestimos(tabEmprestimos, biblioteca.historico());
+        }
     }
 
     @Override
     public void atualizar() {
-        // TODO: recarregar combos e tabelas a partir de biblioteca
-        throw new UnsupportedOperationException("TODO: implementar TelaConsulta.atualizar");
+        listar();
+        if (tabMateriais.getRowCount() > 0 && !txtBusca.getText().isBlank()) {
+            try {
+                Tabelas.preencherMateriais(tabMateriais, biblioteca.pesquisar(txtBusca.getText()), false);
+            } catch (DadosInvalidosException ignorada) {
+                // busca vazia: nada a atualizar
+            }
+        }
     }
 }

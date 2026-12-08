@@ -12,20 +12,20 @@ public class DVD extends Material {
     public DVD(int id, String titulo, String autor, String assunto, int duracaoMin)
             throws DadosInvalidosException {
         super(id, titulo, autor, assunto);
-        // TODO: guardar os campos específicos deste tipo e validar quando houver regra
-        throw new UnsupportedOperationException("TODO: implementar DVD.DVD");
+        if (duracaoMin <= 0) {
+            throw new DadosInvalidosException("A duração do DVD deve ser maior que zero.");
+        }
+        this.duracaoMin = duracaoMin;
     }
 
     @Override
     public int prazoEmprestimoDias() {
-        // TODO: retornar o prazo de empréstimo em dias deste tipo (tabela de regras no README)
-        throw new UnsupportedOperationException("TODO: implementar DVD.prazoEmprestimoDias");
+        return PRAZO_DIAS;
     }
 
     @Override
     public double calcularMulta(int diasAtraso) {
-        // TODO: multa por dia deste tipo x dias de atraso (nunca negativa; ver tabela no README)
-        throw new UnsupportedOperationException("TODO: implementar DVD.calcularMulta");
+        return Math.max(0, diasAtraso) * MULTA_POR_DIA;
     }
 
     public int getDuracaoMin() { return duracaoMin; }

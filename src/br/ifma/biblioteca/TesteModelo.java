@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import br.ifma.biblioteca.excecoes.BibliotecaException;
 import br.ifma.biblioteca.modelo.*;
 
-/** Teste rápido no console: prazos diferentes, multas diferentes e dados inválidos. */
+/** Teste rápido dentro console: prazos diferentes, multas diferentes e dados inválidos. */
 public class TesteModelo {
 
     public static void main(String[] args) {

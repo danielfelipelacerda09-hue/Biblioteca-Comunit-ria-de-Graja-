@@ -12,32 +12,30 @@ public class Jornal extends Material {
     public Jornal(int id, String titulo, String autor, String assunto, LocalDate dataEdicao)
             throws DadosInvalidosException {
         super(id, titulo, autor, assunto);
-        // TODO: guardar os campos específicos deste tipo e validar quando houver regra
-        throw new UnsupportedOperationException("TODO: implementar Jornal.Jornal");
+        if (dataEdicao == null || dataEdicao.isAfter(LocalDate.now())) {
+            throw new DadosInvalidosException("A data de edição do jornal é inválida.");
+        }
+        this.dataEdicao = dataEdicao;
     }
 
     @Override
     public int prazoEmprestimoDias() {
-        // TODO: retornar o prazo de empréstimo em dias deste tipo (tabela de regras no README)
-        throw new UnsupportedOperationException("TODO: implementar Jornal.prazoEmprestimoDias");
+        return 0; // nunca é emprestado
     }
 
     @Override
     public double calcularMulta(int diasAtraso) {
-        // TODO: multa por dia deste tipo x dias de atraso (nunca negativa; ver tabela no README)
-        throw new UnsupportedOperationException("TODO: implementar Jornal.calcularMulta");
+        return 0.0; // sem empréstimo, sem multa
     }
 
     @Override
     public boolean podeEmprestar() {
-        // TODO: definir se este material pode sair da biblioteca (obra rara e jornal: não)
-        throw new UnsupportedOperationException("TODO: implementar Jornal.podeEmprestar");
+        return false;
     }
 
     @Override
     public boolean podeReservar() {
-        // TODO: definir se este material pode ser reservado
-        throw new UnsupportedOperationException("TODO: implementar Jornal.podeReservar");
+        return false;
     }
 
     public LocalDate getDataEdicao() { return dataEdicao; }

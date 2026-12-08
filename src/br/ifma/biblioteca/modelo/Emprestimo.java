@@ -18,24 +18,32 @@ public class Emprestimo {
     /** A data prevista é calculada pelo prazo do tipo de material. */
     public Emprestimo(int id, Material material, Leitor leitor, LocalDate dataRetirada)
             throws DadosInvalidosException {
-        // TODO: validar material, leitor e data de retirada (não pode ser futura); calcular dataPrevista = retirada + prazo do material
-        throw new UnsupportedOperationException("TODO: implementar Emprestimo.Emprestimo");
+        if (material == null || leitor == null) {
+            throw new DadosInvalidosException("Empréstimo precisa de material e leitor.");
+        }
+        if (dataRetirada == null || dataRetirada.isAfter(LocalDate.now())) {
+            throw new DadosInvalidosException("A data de retirada é inválida.");
+        }
+        this.id = id;
+        this.material = material;
+        this.leitor = leitor;
+        this.dataRetirada = dataRetirada;
+        this.dataPrevista = dataRetirada.plusDays(material.prazoEmprestimoDias());
     }
 
     public boolean estaAberto() {
-        // TODO: true enquanto não houver data de devolução
-        throw new UnsupportedOperationException("TODO: implementar Emprestimo.estaAberto");
+        return dataDevolucao == null;
     }
 
     /** Em aberto: compara com hoje. Encerrado: compara com a data da devolução. */
     public boolean estaAtrasado() {
-        // TODO: true se houver dias de atraso
-        throw new UnsupportedOperationException("TODO: implementar Emprestimo.estaAtrasado");
+        return diasAtraso() > 0;
     }
 
     public int diasAtraso() {
-        // TODO: dias entre a data prevista e (devolução ou hoje); nunca negativo (ChronoUnit.DAYS)
-        throw new UnsupportedOperationException("TODO: implementar Emprestimo.diasAtraso");
+        LocalDate referencia = (dataDevolucao != null) ? dataDevolucao : LocalDate.now();
+        long dias = ChronoUnit.DAYS.between(dataPrevista, referencia);
+        return (int) Math.max(0, dias);
     }
 
     /**
@@ -43,14 +51,24 @@ public class Emprestimo {
      * do tipo de material. Retorna a multa ou null se não houve atraso.
      */
     public Multa registrarDevolucao(LocalDate dataDevolucao) throws DadosInvalidosException {
-        // TODO: validar a data, guardar dataDevolucao e, se houver atraso, criar a Multa com material.calcularMulta(dias)
-        throw new UnsupportedOperationException("TODO: implementar Emprestimo.registrarDevolucao");
+        if (!estaAberto()) {
+            throw new DadosInvalidosException("Este empréstimo já foi encerrado.");
+        }
+        if (dataDevolucao == null || dataDevolucao.isBefore(dataRetirada)) {
+            throw new DadosInvalidosException("A data de devolução é inválida.");
+        }
+        this.dataDevolucao = dataDevolucao;
+        int atraso = diasAtraso();
+        if (atraso > 0) {
+            this.multa = new Multa(id, material.calcularMulta(atraso));
+        }
+        return multa;
     }
 
     /** Usado pelo DAO para restaurar a devolução e a multa gravadas. */
     public void restaurarDevolucao(LocalDate dataDevolucao, Multa multa) {
-        // TODO: usado pelo DAO: guardar dataDevolucao e multa lidas do banco
-        throw new UnsupportedOperationException("TODO: implementar Emprestimo.restaurarDevolucao");
+        this.dataDevolucao = dataDevolucao;
+        this.multa = multa;
     }
 
     public int getId() { return id; }
